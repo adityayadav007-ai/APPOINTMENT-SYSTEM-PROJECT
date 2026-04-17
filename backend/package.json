@@ -1,0 +1,24 @@
+{
+  "name": "doctor-management-system-backend",
+  "version": "0.1.0",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "predev": "node -e \"const {execSync}=require('child_process');try{execSync('netstat -ano').toString().split('\\n').filter(l=>l.includes(':5000')&&l.includes('LISTENING')).map(l=>l.trim().split(/\\s+/).pop()).forEach(p=>{try{execSync('taskkill /F /PID '+p);console.log('Killed stale node on port 5000, PID '+p);}catch{}});}catch{}\"",
+    "dev": "nodemon server.js",
+    "start": "node server.js",
+    "kill-port": "node -e \"const {execSync}=require('child_process');try{const pids=execSync('netstat -ano').toString().split('\\n').filter(l=>l.includes(':5000')&&l.includes('LISTENING')).map(l=>l.trim().split(/\\s+/).pop());pids.forEach(p=>{try{execSync('taskkill /F /PID '+p);console.log('Killed PID '+p)}catch{}});}catch{}\" ",
+    "fresh": "npm run kill-port && npm run dev"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^7.4.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}
