@@ -1,11 +1,12 @@
-const express = require('express');
 const path = require('path');
 const dotenv = require('dotenv');
+
+// Load .env before any other require so process.env is fully populated
+dotenv.config({ path: path.resolve(__dirname, '.env') });
+
+const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
-
-// Load .env from the same folder as server.js regardless of cwd
-dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 // ── Global crash guards ──────────────────────────────────────────────────────
 process.on('uncaughtException', (err) => {
@@ -19,8 +20,12 @@ connectDB();
 
 const app = express();
 
+const allowedOrigins = process.env.FRONTEND_URL
+  ? process.env.FRONTEND_URL.split(',').map((o) => o.trim())
+  : true; // allow all origins in local dev when FRONTEND_URL is not set
+
 const corsOptions = {
-  origin: true, // reflect the request origin (allows localhost on any port)
+  origin: allowedOrigins,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
@@ -47,19 +52,37 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   res.status(status).json({ message: err.message || 'Server error' });
 });
 
-const PORT = process.env.PORT || 5000;
-const server = app.listen(PORT, () =>
-  console.log(`✅ Backend running on http://localhost:${PORT}`)
-);
+const PORT = parseInt(process.env.PORT, 10) || 5000;
 
-server.on('error', (err) => {
-  if (err.code === 'EADDRINUSE') {
-    console.error(
-      `❌ Port ${PORT} is already in use. ` +
-      'Stop the existing process (e.g. taskkill /F /IM node.exe) then restart.'
-    );
-  } else {
-    console.error('❌ Server error:', err.message);
-  }
-  process.exit(1);
-});
+const startServer = (port, attempt = 1) => {
+  const server = app.listen(port, () =>
+    console.log(`✅ Backend running on http://localhost:${port}`)
+  );
+
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      const nextPort = parseInt(port, 10) + 1;
+      console.warn(`⚠️  Port ${port} is already in use — trying port ${nextPort}...`);
+      startServer(nextPort, attempt + 1);
+    } else {
+      console.error('❌ Server error:', err.message);
+      process.exit(1);
+    }
+  });
+
+  // Graceful shutdown — releases the port before nodemon restarts the process
+  const shutdown = (signal) => {
+    console.log(`\n🛑 ${signal} received — closing server...`);
+    server.close(() => {
+      console.log('✅ Server closed. Exiting.');
+      process.exit(0);
+    });
+    // Force-exit if close hangs
+    setTimeout(() => process.exit(0), 3000).unref();
+  };
+
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT',  () => shutdown('SIGINT'));
+};
+
+startServer(PORT);

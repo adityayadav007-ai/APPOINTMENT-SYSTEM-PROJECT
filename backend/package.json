@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
-    "predev": "node -e \"const {execSync}=require('child_process');try{execSync('netstat -ano').toString().split('\\n').filter(l=>l.includes(':5000')&&l.includes('LISTENING')).map(l=>l.trim().split(/\\s+/).pop()).forEach(p=>{try{execSync('taskkill /F /PID '+p);console.log('Killed stale node on port 5000, PID '+p);}catch{}});}catch{}\"",
     "dev": "nodemon server.js",
-    "start": "node server.js",
-    "kill-port": "node -e \"const {execSync}=require('child_process');try{const pids=execSync('netstat -ano').toString().split('\\n').filter(l=>l.includes(':5000')&&l.includes('LISTENING')).map(l=>l.trim().split(/\\s+/).pop());pids.forEach(p=>{try{execSync('taskkill /F /PID '+p);console.log('Killed PID '+p)}catch{}});}catch{}\" ",
-    "fresh": "npm run kill-port && npm run dev"
+    "start": "node server.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
