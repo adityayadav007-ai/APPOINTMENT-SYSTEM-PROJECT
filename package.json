@@ -7,7 +7,7 @@
     "fresh": "node -e \"const{execSync}=require('child_process');['5000','5173'].forEach(port=>{try{execSync('netstat -ano').toString().split('\\n').filter(l=>l.includes(':'+port)&&l.includes('LISTENING')).map(l=>l.trim().split(/\\s+/).pop()).forEach(p=>{try{execSync('taskkill /F /PID '+p);console.log('Freed port '+port+' (PID '+p+')')}catch{}});}catch{}});\" && npm run dev",
     "dev:backend": "npm run dev --prefix backend",
     "dev:frontend": "npm run dev --prefix frontend",
-    "build:frontend": "npm run build --prefix frontend",
+    "build:frontend": "npm install --prefix backend && npm install --prefix frontend && npm run build --prefix frontend",
     "install:all": "npm install && npm install --prefix backend && npm install --prefix frontend"
   },
   "devDependencies": {

@@ -52,37 +52,41 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   res.status(status).json({ message: err.message || 'Server error' });
 });
 
-const PORT = parseInt(process.env.PORT, 10) || 5000;
+// Export app for Vercel serverless (api/index.js requires this)
+module.exports = app;
 
-const startServer = (port, attempt = 1) => {
-  const server = app.listen(port, () =>
-    console.log(`✅ Backend running on http://localhost:${port}`)
-  );
+// Only start the HTTP server when run directly (local dev / nodemon)
+if (require.main === module) {
+  const PORT = parseInt(process.env.PORT, 10) || 5000;
 
-  server.on('error', (err) => {
-    if (err.code === 'EADDRINUSE') {
-      const nextPort = parseInt(port, 10) + 1;
-      console.warn(`⚠️  Port ${port} is already in use — trying port ${nextPort}...`);
-      startServer(nextPort, attempt + 1);
-    } else {
-      console.error('❌ Server error:', err.message);
-      process.exit(1);
-    }
-  });
+  const startServer = (port) => {
+    const server = app.listen(port, () =>
+      console.log(`✅ Backend running on http://localhost:${port}`)
+    );
 
-  // Graceful shutdown — releases the port before nodemon restarts the process
-  const shutdown = (signal) => {
-    console.log(`\n🛑 ${signal} received — closing server...`);
-    server.close(() => {
-      console.log('✅ Server closed. Exiting.');
-      process.exit(0);
+    server.on('error', (err) => {
+      if (err.code === 'EADDRINUSE') {
+        const nextPort = parseInt(port, 10) + 1;
+        console.warn(`⚠️  Port ${port} is already in use — trying port ${nextPort}...`);
+        startServer(nextPort);
+      } else {
+        console.error('❌ Server error:', err.message);
+        process.exit(1);
+      }
     });
-    // Force-exit if close hangs
-    setTimeout(() => process.exit(0), 3000).unref();
+
+    const shutdown = (signal) => {
+      console.log(`\n🛑 ${signal} received — closing server...`);
+      server.close(() => {
+        console.log('✅ Server closed. Exiting.');
+        process.exit(0);
+      });
+      setTimeout(() => process.exit(0), 3000).unref();
+    };
+
+    process.once('SIGTERM', () => shutdown('SIGTERM'));
+    process.once('SIGINT',  () => shutdown('SIGINT'));
   };
 
-  process.once('SIGTERM', () => shutdown('SIGTERM'));
-  process.once('SIGINT',  () => shutdown('SIGINT'));
-};
-
-startServer(PORT);
+  startServer(PORT);
+}
