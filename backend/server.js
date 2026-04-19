@@ -43,8 +43,18 @@ app.use('/api/admin',        require('./routes/adminRoutes'));
 app.use('/api/contact',      require('./routes/contactRoutes'));
 app.use('/api/health',       require('./routes/healthRoutes'));
 
-// 404
-app.use((req, res) => res.status(404).json({ message: 'Route not found' }));
+// Serve React frontend in production (Render single-service deployment)
+if (process.env.NODE_ENV === 'production') {
+  const frontendDist = path.join(__dirname, '../frontend/dist');
+  app.use(express.static(frontendDist));
+  // Catch-all: let React Router handle client-side routes
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(frontendDist, 'index.html'));
+  });
+} else {
+  // 404 for API routes only in dev (frontend is served by Vite)
+  app.use('/api', (req, res) => res.status(404).json({ message: 'API route not found' }));
+}
 
 // Global error handler
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
